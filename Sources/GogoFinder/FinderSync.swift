@@ -18,36 +18,30 @@ final class FinderSync: FIFinderSync {
         menuTags[kind.rawValue, default: []].append(item.tag)
     }
 
+    private let directorySync: ObservedDirectorySync
+
     override init() {
-        super.init()
         // Finder's scope does not cross volume boundaries from the boot root.
-        // Register each mounted volume without enumerating its contents.
-        let center = NSWorkspace.shared.notificationCenter
-        for name in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification,
-                     NSWorkspace.didRenameVolumeNotification, NSWorkspace.didWakeNotification] {
-            center.addObserver(self, selector: #selector(volumesDidChange(_:)), name: name, object: nil)
-        }
-        updateObservedDirectories()
+        // Set directoryURLs once on startup, then debounce mount/unmount refreshes
+        // so Finder is only updated when the canonical volume path set changes.
+        directorySync = ObservedDirectorySync(
+            notificationCenter: NSWorkspace.shared.notificationCenter,
+            mountedVolumes: {
+                FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: nil,
+                                                      options: [.skipHiddenVolumes])
+            },
+            currentDirectories: {
+                FIFinderSyncController.default().directoryURLs ?? []
+            },
+            setDirectories: { directories in
+                FIFinderSyncController.default().directoryURLs = directories
+            }
+        )
+        super.init()
+        directorySync.start()
     }
 
-    deinit { NSWorkspace.shared.notificationCenter.removeObserver(self) }
-
-    @objc private func volumesDidChange(_ notification: Notification) {
-        updateObservedDirectories()
-    }
-
-    private func updateObservedDirectories() {
-        let controller = FIFinderSyncController.default()
-        let root = URL(fileURLWithPath: "/", isDirectory: true)
-        guard let volumes = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: nil,
-                                                                  options: [.skipHiddenVolumes]) else {
-            // Preserve the previous scope if the system cannot enumerate volumes.
-            if controller.directoryURLs.isEmpty { controller.directoryURLs = [root] }
-            return
-        }
-        let directories = Set(volumes.filter(\.isFileURL).map(\.standardizedFileURL)).union([root])
-        if controller.directoryURLs != directories { controller.directoryURLs = directories }
-    }
+    deinit { directorySync.stop() }
     override var toolbarItemName: String { "Gogo" }
     override var toolbarItemToolTip: String { "Gogo" }
     override var toolbarItemImage: NSImage { FinderIcons.toolbar }
