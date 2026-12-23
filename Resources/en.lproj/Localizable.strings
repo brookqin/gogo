@@ -39,7 +39,7 @@
 "finder.toolbar" = "Show launchers in the toolbar menu";
 "finder.toolbar.help" = "In Finder, choose View → Customize Toolbar to add or remove the Gogo button.";
 "finder.behavior.title" = "Which location opens?";
-"finder.behavior" = "Right-click an item: use the selected items.\nRight-click empty space or use the toolbar: use the current folder.\nTerminals open the selected folder or a file’s parent folder.\nArgument-based launchers require a selection within one working directory.";
+"finder.behavior" = "Right-click an item: use the selected items.\nRight-click empty space: use the current folder.\nToolbar: use the selected items, or the current folder when nothing is selected.\nTerminals open the selected folder or a file’s parent folder.\nArgument-based launchers require a selection within one working directory.";
 "language" = "Language";
 "language.system" = "Follow System";
 "language.hint" = "Changes apply immediately.";

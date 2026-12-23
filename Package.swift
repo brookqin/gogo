@@ -13,7 +13,7 @@ let package = Package(
                 exclude: ["GogoCore", "GogoFinder", "Gogo/main.swift", "Gogo/SettingsView.swift", "Gogo/PermissionGuide.swift"],
                 sources: ["Platform.swift", "Gogo/AppModel.swift", "Gogo/LauncherEngine.swift", "Gogo/Permissions.swift"]),
         .testTarget(name: "GogoCoreTests", dependencies: ["GogoCore"]),
-        .testTarget(name: "GogoFinderMenusTests", dependencies: ["GogoFinderMenus"]),
+        .testTarget(name: "GogoFinderMenusTests", dependencies: ["GogoFinderMenus", "GogoCore"]),
         .testTarget(name: "GogoAppSupportTests", dependencies: ["GogoAppSupport", "GogoCore"])
     ]
 )

@@ -59,16 +59,10 @@ final class FinderSync: FIFinderSync {
         let layout = FinderMenu(toolbar: toolbar)
         let content = layout.content
         let controller = FIFinderSyncController.default()
-        let selectedItems = controller.selectedItemURLs() ?? []
-        let currentFolder = controller.targetedURL().map { [$0] } ?? []
-        let copyTargets = selectedItems.isEmpty ? currentFolder : selectedItems
-        let selected: [URL]
-        switch menuKind {
-        case .contextualMenuForItems:
-            selected = selectedItems
-        default:
-            selected = currentFolder
-        }
+        let targets = FinderMenuTargets(kind: menuKind, selectedItems: controller.selectedItemURLs() ?? [],
+                                        currentFolder: controller.targetedURL())
+        let selected = targets.launcherItems
+        let copyTargets = targets.copyItems
         let config: Configuration
         do { config = try SharedConfiguration.file().read() }
         catch {
