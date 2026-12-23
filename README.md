@@ -28,6 +28,7 @@ Open Finder selections in your favorite terminal, editor, or custom program.
 - Finder menus cover visible mounted volumes, including external drives, and refresh when drives are connected or ejected.
 - Drag to reorder launchers; click a row to edit.
 - Automatically follows the system language, with English and Simplified Chinese overrides.
+- Toolbar launchers use selected files or folders, or the current folder when nothing is selected.
 - Copy selected paths, or the current folder path when nothing is selected. Copy Current Path can appear directly in the context menu or inside Open with Gogo; multiple paths are separated by newlines.
 - No menu bar icon or login item.
 

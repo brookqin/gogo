@@ -1,4 +1,6 @@
 import AppKit
+import FinderSync
+import GogoCore
 import Testing
 @testable import GogoFinderMenus
 
@@ -106,4 +108,65 @@ import Testing
             }
         }
     }
+}
+
+@Test func toolbarUsesSelectionInsteadOfCurrentFolder() {
+    let folder = URL(fileURLWithPath: "/tmp/gogo-folder", isDirectory: true)
+    let file = folder.appendingPathComponent("document.txt")
+    let childFolder = folder.appendingPathComponent("child", isDirectory: true)
+    for selection in [[file], [childFolder], [file, childFolder]] {
+        let targets = FinderMenuTargets(kind: .toolbarItemMenu, selectedItems: selection, currentFolder: folder)
+        #expect(targets.launcherItems == selection)
+        #expect(targets.copyItems == selection)
+    }
+    let targets = FinderMenuTargets(kind: .toolbarItemMenu, selectedItems: [file], currentFolder: nil)
+    #expect(targets.launcherItems == [file])
+}
+
+@Test func toolbarFallsBackOnlyForEmptySelection() {
+    let folder = URL(fileURLWithPath: "/tmp/gogo-folder", isDirectory: true)
+    let fallback = FinderMenuTargets(kind: .toolbarItemMenu, selectedItems: [], currentFolder: folder)
+    #expect(fallback.launcherItems == [folder] && fallback.copyItems == [folder])
+    let unavailable = FinderMenuTargets(kind: .toolbarItemMenu, selectedItems: [], currentFolder: nil)
+    #expect(unavailable.launcherItems.isEmpty && unavailable.copyItems.isEmpty)
+}
+
+@Test func contextMenusAndCopyPathKeepTheirPreviousTargets() {
+    let folder = URL(fileURLWithPath: "/tmp/gogo-folder", isDirectory: true)
+    let file = folder.appendingPathComponent("document.txt")
+    let item = FinderMenuTargets(kind: .contextualMenuForItems, selectedItems: [file], currentFolder: folder)
+    #expect(item.launcherItems == [file] && item.copyItems == [file])
+    let emptyItem = FinderMenuTargets(kind: .contextualMenuForItems, selectedItems: [], currentFolder: folder)
+    #expect(emptyItem.launcherItems.isEmpty && emptyItem.copyItems == [folder])
+    for kind in [FIMenuKind.contextualMenuForContainer, .contextualMenuForSidebar] {
+        let targets = FinderMenuTargets(kind: kind, selectedItems: [file], currentFolder: folder)
+        #expect(targets.launcherItems == [folder] && targets.copyItems == [file])
+    }
+}
+
+@Test func toolbarSelectionRespectsLauncherScopeAndWorkingDirectory() throws {
+    let folder = URL(fileURLWithPath: "/tmp/gogo-folder", isDirectory: true)
+    let file = folder.appendingPathComponent("document.txt")
+    let childFolder = folder.appendingPathComponent("child", isDirectory: true)
+    let isDirectory: (URL) -> Bool = { $0.path == folder.path || $0.path == childFolder.path }
+    let fileOnly = Launcher(name: "File only", program: "/Applications/Editor.app", acceptsFolders: false)
+    let document = Launcher(name: "Editor", program: "/Applications/Editor.app")
+    let terminal = Launcher.presets[0]
+    func selection(_ items: [URL]) -> LaunchSelection {
+        let targets = FinderMenuTargets(kind: .toolbarItemMenu, selectedItems: items, currentFolder: folder)
+        return LaunchSelection(paths: targets.launcherItems.map(\.path))
+    }
+    let selectedFile = selection([file])
+    #expect(try LaunchPlan.make(launcher: fileOnly, selection: selectedFile, isDirectory: isDirectory).documents.map(\.path) == [file.path])
+    #expect(try LaunchPlan.make(launcher: terminal, selection: selectedFile, isDirectory: isDirectory).directory.path == folder.path)
+    let fallback = selection([])
+    #expect(throws: GogoError.invalidScope) {
+        try LaunchPlan.make(launcher: fileOnly, selection: fallback, isDirectory: isDirectory)
+    }
+    #expect(try LaunchPlan.make(launcher: document, selection: fallback, isDirectory: isDirectory).documents.map(\.path) == [folder.path])
+    let mixed = selection([file, childFolder])
+    #expect(throws: GogoError.invalidScope) {
+        try LaunchPlan.make(launcher: fileOnly, selection: mixed, isDirectory: isDirectory)
+    }
+    #expect(try LaunchPlan.make(launcher: document, selection: mixed, isDirectory: isDirectory).documents.map(\.path) == [file.path, childFolder.path])
 }

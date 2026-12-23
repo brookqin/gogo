@@ -1,4 +1,24 @@
 import AppKit
+import FinderSync
+
+/// Resolves the menu-time selection once for both launcher requests and Copy Current Path.
+struct FinderMenuTargets {
+    let launcherItems: [URL]
+    let copyItems: [URL]
+
+    init(kind: FIMenuKind, selectedItems: [URL], currentFolder: URL?) {
+        let folderItems = currentFolder.map { [$0] } ?? []
+        copyItems = selectedItems.isEmpty ? folderItems : selectedItems
+        switch kind {
+        case .toolbarItemMenu:
+            launcherItems = copyItems
+        case .contextualMenuForItems:
+            launcherItems = selectedItems
+        default:
+            launcherItems = folderItems
+        }
+    }
+}
 
 /// Keeps launcher placement separate from the selection and action snapshots.
 final class FinderMenu {
