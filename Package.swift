@@ -8,7 +8,8 @@ let package = Package(
     targets: [
         .target(name: "GogoCore"),
         .target(name: "GogoFinderMenus", path: "Sources/GogoFinder",
-                exclude: ["FinderSync.swift", "FinderIcons.swift"], sources: ["FinderMenu.swift"]),
+                exclude: ["FinderSync.swift", "FinderIcons.swift"],
+                sources: ["FinderMenu.swift", "ObservedDirectories.swift"]),
         .target(name: "GogoAppSupport", dependencies: ["GogoCore"], path: "Sources",
                 exclude: ["GogoCore", "GogoFinder", "Gogo/main.swift", "Gogo/SettingsView.swift", "Gogo/PermissionGuide.swift"],
                 sources: ["Platform.swift", "Gogo/AppModel.swift", "Gogo/LauncherEngine.swift", "Gogo/Permissions.swift"]),
